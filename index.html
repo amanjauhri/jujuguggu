@@ -33,7 +33,7 @@ p{margin:0;font-size:18px;text-shadow:0 1px 10px rgba(42,16,48,.7)}
 .bl{width:150px;cursor:pointer;transition:transform .6s cubic-bezier(.3,1.5,.5,1);animation:hop 2.4s ease-in-out infinite}
 .bl.b{animation-delay:.6s}
 @keyframes hop{0%,100%{translate:0 0}50%{translate:0 -10px}}
-.pair.hug .a{transform:translateX(34px) rotate(6deg)}.pair.hug .b{transform:translateX(-34px) rotate(-6deg)}
+
 .bl svg{width:100%;height:auto;overflow:visible}
 .eye{animation:bl 4s infinite;transform-origin:center;transform-box:fill-box}
 @keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
@@ -72,8 +72,24 @@ p{margin:0;font-size:18px;text-shadow:0 1px 10px rgba(42,16,48,.7)}
 .cp.done::before{content:"DONE";position:absolute;right:6px;top:50%;font-family:var(--d);font-size:22px;color:#d3265c;border:3px solid #d3265c;border-radius:8px;padding:0 6px;transform:translateY(-50%) rotate(-12deg);background:rgba(255,255,255,.85);animation:stamp .35s both}
 @keyframes stamp{from{transform:translateY(-50%) rotate(-12deg) scale(2.6);opacity:0}}
 .hide{display:none!important}
+.steps{position:fixed;left:14px;top:18px;display:flex;gap:6px;z-index:30}
+.steps i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.3)}.steps i.on{background:var(--gold);box-shadow:0 0 10px var(--gold)}.steps i.ok{background:#fff}
+.task{font-family:var(--d);font-size:26px;background:rgba(42,16,48,.55);border:2px solid var(--gold);border-radius:999px;padding:6px 18px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.task.ok{border-color:#9bff9b;animation:none}
+.meter{width:230px;height:16px;border-radius:99px;background:rgba(42,16,48,.5);border:2px solid #fff;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9ec0,#ff3d7f)}
+.pair{width:300px;max-width:100%}
+.arms{position:absolute;left:0;top:0;width:300px;height:250px;pointer-events:none;opacity:0;z-index:5}
+.pair.hugging .arms{opacity:1}
+.pair .bl{transform:translateX(calc(var(--p,0)*40px))}.pair .bl.b{transform:translateX(calc(var(--p,0)*-40px))}
+.pair .bl{transition:none}.pair.full .a,.pair.full .b{animation:squish .5s ease-in-out infinite}
+@keyframes squish{50%{translate:0 4px;scale:1.04 .96}}
+.pair.hugging .eye{transform:scaleY(.12)}
+.hugb{touch-action:none;user-select:none;-webkit-user-select:none}
 </style></head><body>
 <div class="stars" id="stars" aria-hidden="true"></div>
+<div class="steps hide" id="steps"><i></i><i></i><i></i><i></i></div>
 <button class="mute" id="mute" aria-label="sound">🔊</button>
 
 <section class="scene on" id="s0">
@@ -86,28 +102,32 @@ p{margin:0;font-size:18px;text-shadow:0 1px 10px rgba(42,16,48,.7)}
 
 <section class="scene" id="s1">
   <h2>That's us</h2>
+  <div class="task" id="t1">👆 Tap Juju</div>
   <div class="pair" id="pair"></div>
-  <p>Tap us. Then hug.</p>
   <div class="stats"><div class="stat"><b>48</b>months</div><div class="stat"><b>1,461</b>days</div><div class="stat"><b>35,064</b>hours</div></div>
-  <button class="btn alt" id="hugb">Hug</button>
+  <div class="meter hide" id="meter"><i id="mi"></i></div>
+  <button class="btn alt hugb" id="hugb" disabled>🤗 Hold to hug</button>
 </section>
 
 <section class="scene" id="s2">
   <h2>Share the chocolate</h2>
+  <div class="task" id="t2">🍫 Tap a piece</div>
   <div class="bar" id="bar"></div>
   <div class="plates"><div class="plate" id="pj"><small>Juju</small></div><div class="plate" id="pg"><small>Guggu</small></div></div>
-  <p id="cmsg">Tap a piece.</p>
+  <p id="cmsg">Who will get more? 😏</p>
 </section>
 
 <section class="scene" id="s3">
   <h2>Make a wish</h2>
+  <div class="task" id="t3">🕯️ Tap each candle</div>
   <div class="cake" id="cake"><div class="tier t2"></div><div class="tier t1"></div></div>
-  <p class="cks" id="ck">Light the 4 candles</p>
+  <p class="cks" id="ck">0 of 4 lit</p>
   <button class="btn" id="blow" disabled>Blow</button>
 </section>
 
 <section class="scene" id="s4">
   <h2 id="h4">Your 4 coupons</h2>
+  <div class="task" id="t4">🎟️ Tap each coupon</div>
   <div class="cps" id="cps"></div>
   <p id="fin"></p>
 </section>
@@ -147,7 +167,7 @@ $("#mute").onclick=function(){muted=!muted;this.textContent=muted?"🔇":"🔊"}
 function hearts(el,n,ch){var r=el.getBoundingClientRect();for(var i=0;i<(n||5);i++){var h=document.createElement("span");h.className="heart";h.textContent=(ch||["💖","💗","💕","✨"])[i%4];h.style.left=r.left+r.width*Math.random()+"px";h.style.top=r.top+r.height*.4+"px";h.style.animationDelay=i*.07+"s";document.body.appendChild(h);setTimeout(function(x){x.remove()},2000,h)}}
 function confetti(n){var c=["#ff7aa8","#ffd66b","#7be0ff","#b6ff8a","#fff"];for(var i=0;i<n;i++){var e=document.createElement("i");e.className="conf";e.style.left=Math.random()*100+"vw";e.style.background=c[i%5];e.style.animationDuration=2.2+Math.random()*2+"s";e.style.animationDelay=Math.random()*.6+"s";document.body.appendChild(e);setTimeout(function(x){x.remove()},5200,e)}}
 var order=["s0","s1","s2","s3","s4"],cur=0,nextB=$("#next");
-function show(i){cur=i;order.forEach(function(id,k){$("#"+id).classList.toggle("on",k===i)});nextB.classList.add("hide");window.scrollTo(0,0)}
+function show(i){cur=i;var sp=$("#steps");sp.classList.toggle("hide",i===0);sp.querySelectorAll("i").forEach(function(d,k){d.className=k+1<i?"ok":(k+1===i?"on":"")});order.forEach(function(id,k){$("#"+id).classList.toggle("on",k===i)});nextB.classList.add("hide");window.scrollTo(0,0)}
 function allow(){if(cur<order.length-1)nextB.classList.remove("hide")}
 nextB.onclick=function(){play("tap");show(cur+1)};
 $("#go").onclick=function(){play("hug");ping("go","She tapped Open");confetti(24);show(1)};
@@ -157,22 +177,30 @@ function blob(c,d,juju){return '<svg viewBox="0 0 200 230"><ellipse cx="100" cy=
  '<ellipse class="eye" cx="72" cy="112" rx="9" ry="12" fill="#2a1030"/><ellipse class="eye" cx="128" cy="112" rx="9" ry="12" fill="#2a1030"/><circle cx="75" cy="107" r="3.5" fill="#fff"/><circle cx="131" cy="107" r="3.5" fill="#fff"/>'+
  (juju?'<path d="M60 98l-8-5M64 94l-4-8M140 98l8-5M136 94l4-8" stroke="#2a1030" stroke-width="3" stroke-linecap="round"/>':'<path d="M60 96h24M116 96h24" stroke="#2a1030" stroke-width="5" stroke-linecap="round"/>')+
  '<ellipse cx="54" cy="136" rx="13" ry="8" fill="#ff5c8a" opacity=".55"/><ellipse cx="146" cy="136" rx="13" ry="8" fill="#ff5c8a" opacity=".55"/><path d="M82 140q18 26 36 0z" fill="#7a1530"/><path d="M92 152q8 6 16 0" fill="#ff7a96"/></svg>'}
-$("#pair").innerHTML='<div class="bl a" id="ba">'+blob("#ff9ec0","#d65a8a",true)+'<div class="bub" id="bja" style="left:0"></div></div><div class="bl b" id="bb">'+blob("#c88a5a","#8a5a35",false)+'<div class="bub" id="bjb" style="right:0"></div></div>';
-var sj=["Chocolate?","Hehe 🙂","Bachcha!","Mera Guggu","Sorry accepted?"],sg=["Juju!","Chal chocolate","Hehe","Mera Juju","Main yahin hoon"],ij=0,ig=0,tp=0,hugged=false;
+$("#pair").innerHTML='<div class="bl a" id="ba">'+blob("#ff9ec0","#d65a8a",true)+'<div class="bub" id="bja" style="left:0"></div></div><div class="bl b" id="bb">'+blob("#c88a5a","#8a5a35",false)+'<div class="bub" id="bjb" style="right:0"></div></div><svg class="arms" id="arms" viewBox="0 0 300 250"><path class="ga" d="M148 184C170 210 205 204 222 176" fill="none" stroke="#d65a8a" stroke-width="28" stroke-linecap="round"/><path class="ga" d="M148 184C170 210 205 204 222 176" fill="none" stroke="#ff9ec0" stroke-width="20" stroke-linecap="round"/><path class="gb" d="M152 196C130 224 95 216 78 186" fill="none" stroke="#8a5a35" stroke-width="28" stroke-linecap="round"/><path class="gb" d="M152 196C130 224 95 216 78 186" fill="none" stroke="#c88a5a" stroke-width="20" stroke-linecap="round"/></svg>';
+var sj=["Chocolate?","Hehe 🙂","Guggu is silly","Mera Guggu","Ek hug?"],sg=["Juju!","Chal chocolate","Juju is the boss","Yes boss!","Main tera Guggu"],ij=0,ig=0,tp=0,hugged=false;
 function say(id,t){var b=$(id);b.textContent=t;b.classList.add("on");clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove("on")},1300)}
-$("#ba").onclick=function(){play("pop");say("#bja",sj[ij++%sj.length]);hearts(this,3);tp++;ping("bj","She poked Juju",false)};
-$("#bb").onclick=function(){play("pop");say("#bjb",sg[ig++%sg.length]);hearts(this,3);tp++};
-$("#hugb").onclick=function(){var p=$("#pair");p.classList.add("hug");play("hug");hearts(p,10);confetti(30);ping("hug","She made them hug");this.classList.add("hide");setTimeout(function(){p.classList.remove("hug");allow()},1600)};
+var tj=0,tg=0,pair=$("#pair");
+function t1(){var t=$("#t1");if(!tj){t.textContent="👆 Tap Juju"}else if(!tg){t.textContent="👆 Now tap Guggu"}else{t.textContent="🤗 Now HOLD the button";$("#hugb").disabled=false}}
+$("#ba").onclick=function(){play("pop");say("#bja",sj[ij++%sj.length]);hearts(this,3);tj=1;t1();ping("bj","She poked Juju",false)};
+$("#bb").onclick=function(){play("pop");say("#bjb",sg[ig++%sg.length]);hearts(this,3);tg=1;t1()};
+var hp=0,holding=false,hdone=false,raf=0;
+function arms(p){var k=Math.max(0,Math.min(1,(p-.35)/.65));document.querySelectorAll(".ga,.gb").forEach(function(e){var L=e.getTotalLength?e.getTotalLength():120;e.style.strokeDasharray=L;e.style.strokeDashoffset=L*(1-k)})}
+function hugLoop(){if(hdone)return;hp=Math.max(0,Math.min(1,hp+(holding?.016:-.03)));pair.style.setProperty("--p",hp);$("#mi").style.width=hp*100+"%";pair.classList.toggle("hugging",hp>.35);arms(hp);
+ if(hp>=1){hdone=true;pair.classList.add("full");play("hug");hearts(pair,14);confetti(40);ping("hug","She hugged them");var t=$("#t1");t.textContent="Aww 💖";t.classList.add("ok");say("#bja","Awww 💖");say("#bjb","❤️");setTimeout(allow,900);return}
+ if(holding||hp>0)raf=requestAnimationFrame(hugLoop)}
+var hb=$("#hugb");function hs(e){e.preventDefault();if(hb.disabled||hdone)return;$("#meter").classList.remove("hide");holding=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(hugLoop)}function he(){holding=false}
+hb.addEventListener("pointerdown",hs);["pointerup","pointerleave","pointercancel"].forEach(function(n){hb.addEventListener(n,he)});hb.addEventListener("contextmenu",function(e){e.preventDefault()});
 /* scene 2: chocolate */
 var bar=$("#bar"),left=8,mine=0,theirs=0,msgs=["Nom.","More!","Juju gets the big one.","Yum.","Okay.","Last ones…"];
-for(var i=0;i<8;i++){var q=document.createElement("button");q.className="sq";q.setAttribute("aria-label","chocolate piece");q.style.animationDelay=i*.05+"s";q.onclick=function(){if(this.dataset.u)return;this.dataset.u=1;var toJ=(mine<6);var t=document.createElement("button");t.className="sq";t.style.fontSize="22px";t.textContent="🍫";(toJ?$("#pj"):$("#pg")).appendChild(t);this.style.visibility="hidden";if(toJ){mine++;play("nom")}else{theirs++;play("pop")}hearts(t,3,["🍫","💖"]);left--;$("#cmsg").textContent=left>2?msgs[(8-left)%msgs.length]:(left>0?"Guggu gets the last ones.":"");if(left===0){$("#cmsg").textContent="Juju: 6. Guggu: 2. Fair? ✅";ping("choc","She shared the chocolate");allow()}};bar.appendChild(q)}
+for(var i=0;i<8;i++){var q=document.createElement("button");q.className="sq";q.setAttribute("aria-label","chocolate piece");q.style.animationDelay=i*.05+"s";q.onclick=function(){if(this.dataset.u)return;this.dataset.u=1;var toJ=(mine<6);var t=document.createElement("button");t.className="sq";t.style.fontSize="22px";t.textContent="🍫";(toJ?$("#pj"):$("#pg")).appendChild(t);this.style.visibility="hidden";if(toJ){mine++;play("nom")}else{theirs++;play("pop")}hearts(t,3,["🍫","💖"]);left--;$("#cmsg").textContent=left>2?msgs[(8-left)%msgs.length]:(left>0?"Guggu gets the last ones.":"");if(left===0){$("#t2").textContent="✅ Done";$("#t2").classList.add("ok");$("#cmsg").textContent="Juju: 6. Guggu: 2. Fair? ✅";ping("choc","She shared the chocolate");allow()}};bar.appendChild(q)}
 /* scene 3: cake */
 var cake=$("#cake"),lit=0,pos=[70,100,130,160];
-pos.forEach(function(x,i){var c=document.createElement("div");c.className="can";c.style.left=x+"px";c.onclick=function(){if(c.classList.contains("lit"))return;c.classList.add("lit");lit++;play("light");$("#ck").textContent=lit<4?lit+" of 4":"Now blow! 🌬️";if(lit===4)$("#blow").disabled=false};cake.appendChild(c)});
-$("#blow").onclick=function(){this.disabled=true;play("blow");document.querySelectorAll(".can").forEach(function(c){c.classList.remove("lit");c.classList.add("out")});setTimeout(function(){play("tada");confetti(90);$("#ck").textContent="Happy 4 years! 🎉";ping("cake","She blew the candles");allow()},700)};
+pos.forEach(function(x,i){var c=document.createElement("div");c.className="can";c.style.left=x+"px";c.onclick=function(){if(c.classList.contains("lit"))return;c.classList.add("lit");lit++;play("light");$("#ck").textContent=lit<4?lit+" of 4 lit":"All lit! 🔥";if(lit===4){$("#blow").disabled=false;$("#t3").textContent="🌬️ Tap Blow"}};cake.appendChild(c)});
+$("#blow").onclick=function(){this.disabled=true;play("blow");document.querySelectorAll(".can").forEach(function(c){c.classList.remove("lit");c.classList.add("out")});setTimeout(function(){play("tada");confetti(90);$("#ck").textContent="Happy 4 years! 🎉";$("#t3").textContent="✅ Done";$("#t3").classList.add("ok");ping("cake","She blew the candles");allow()},700)};
 /* scene 4: coupons */
 var cp=[["🍫","1 dark hazelnut chocolate"],["🥣","1 box of choco pillows"],["🤗","1 long hug. No timer."],["✅","1 'You're right' (once only)"]],used=0;
-cp.forEach(function(c,k){var b=document.createElement("button");b.className="cp";b.innerHTML='<span class="e">'+c[0]+'</span><span>'+c[1]+'</span><i></i>';b.onclick=function(){if(b.classList.contains("done"))return;b.classList.add("done");play("stamp");used++;ping("cp"+k,"She redeemed: "+c[1]);hearts(b,4);if(used===4){setTimeout(function(){play("tada");confetti(100);$("#h4").textContent="Happy 4 years, Juju!";$("#fin").textContent="Thank you for every day. 7 Dec 💖";ping("end","She finished everything")},500)}};$("#cps").appendChild(b)});
+cp.forEach(function(c,k){var b=document.createElement("button");b.className="cp";b.innerHTML='<span class="e">'+c[0]+'</span><span>'+c[1]+'</span><i></i>';b.onclick=function(){if(b.classList.contains("done"))return;b.classList.add("done");play("stamp");used++;ping("cp"+k,"She redeemed: "+c[1]);hearts(b,4);if(used<4)$("#t4").textContent="🎟️ "+(4-used)+" left";if(used===4){$("#t4").textContent="✅ All used";$("#t4").classList.add("ok");setTimeout(function(){play("tada");confetti(100);$("#h4").textContent="Happy 4 years, Juju!";$("#fin").textContent="Thank you for every day. 7 Dec 💖";ping("end","She finished everything")},500)}};$("#cps").appendChild(b)});
 })();
 </script>
 </body></html>
